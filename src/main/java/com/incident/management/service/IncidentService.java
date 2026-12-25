@@ -2,12 +2,15 @@ package com.incident.management.service;
 
 import com.incident.management.entity.Incident;
 import com.incident.management.enums.Status;
+import com.incident.management.exception.IncidentNotFoundException;
 import com.incident.management.model.IncidentRequest;
 import com.incident.management.repository.IncidentRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.time.Instant;
+import java.util.Optional;
+import java.util.UUID;
 
 @Service
 public class IncidentService {
@@ -31,5 +34,9 @@ public class IncidentService {
         incident.setCreatedAt(t);
         incident.setUpdatedAt(t);
         return repository.save(incident);
+    }
+
+    public Incident get(UUID Id) {
+        return repository.findById(Id).orElseThrow(()->new IncidentNotFoundException(Id));
     }
 }

@@ -2,6 +2,7 @@ package com.incident.management.controller;
 
 import com.incident.management.entity.Incident;
 import com.incident.management.enums.Status;
+import com.incident.management.exception.IncidentNotFoundException;
 import com.incident.management.model.IncidentRequest;
 import com.incident.management.repository.IncidentRepository;
 import com.incident.management.service.IncidentService;
@@ -24,6 +25,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest(IncidentController.class)
@@ -88,5 +90,30 @@ public class IncidentControllerTest {
         ).andExpect(status().isBadRequest());
 
         verify(service, never()).create(any());
+    }
+
+    @Test
+    void successfulGet200() throws Exception{
+        Incident stub = new Incident();
+        stub.setId(UUID.randomUUID());
+        when(service.get(any())).thenReturn(stub);
+        mockMvc.perform(get("/api/incidents/cc4ebb0c-17e6-450f-95b3-014c9c13a747")
+        ).andExpect(status().isOk());
+        verify(service,atLeastOnce()).get(any());
+    }
+
+    @Test
+    void wrongIdGet404() throws Exception{
+        when(service.get(any())).thenThrow(IncidentNotFoundException.class);
+        mockMvc.perform(get("/api/incidents/aad333b3-de62-4516-a973-8bcc63b7e9d7")
+        ).andExpect(status().isNotFound());
+        verify(service,atLeastOnce()).get(any());
+    }
+
+    @Test
+    void invalidId400() throws Exception{
+        mockMvc.perform(get("/api/incidents/abc")
+        ).andExpect(status().isBadRequest());
+        verify(service,never()).get(any());
     }
 }
