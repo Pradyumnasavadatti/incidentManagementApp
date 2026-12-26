@@ -22,7 +22,12 @@ public class GlobalExceptionHandler{
        List<Map<String,String>> errors = exception.getBindingResult()
                .getFieldErrors()
                .stream()
-               .map(fe->Map.of("field",fe.getField(),"message", Optional.ofNullable(fe.getDefaultMessage()).orElse("Invalid")))
+               .map(fe->
+                       Map.of("field",fe.getField(),
+                               "message",
+                               fe.isBindingFailure() ?
+                                       "Invalid value for '"+fe.getField()+"'" :
+                                       Optional.ofNullable(fe.getDefaultMessage()).orElse("Invalid")))
                .toList();
        ErrorModel errorModel = new ErrorModel("Validation failed", HttpStatus.BAD_REQUEST.value(), errors);
        return ResponseEntity.badRequest().body(errorModel);
@@ -36,7 +41,7 @@ public class GlobalExceptionHandler{
 
     @ExceptionHandler(IncidentNotFoundException.class)
     public ResponseEntity<ErrorModel> incidentNotFound(IncidentNotFoundException exception){
-        ErrorModel error = new ErrorModel("Incident Not found",HttpStatus.NOT_FOUND.value(),List.of(Map.of("message","Incident with provided Id "+exception.Id+ "is not found")));
+        ErrorModel error = new ErrorModel("Incident Not found",HttpStatus.NOT_FOUND.value(),List.of(Map.of("message","Incident with provided Id "+exception.id+ "is not found")));
         return ResponseEntity.status(HttpStatus.NOT_FOUND).body(error);
     }
 
