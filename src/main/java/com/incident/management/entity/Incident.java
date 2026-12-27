@@ -49,6 +49,9 @@ public class Incident {
     @Column(name="updated_at")
     private Instant updatedAt;
 
+    @Version
+    private Long version;
+
     public UUID getId() {
         return id;
     }
@@ -119,5 +122,13 @@ public class Incident {
 
     public void setUpdatedAt(Instant updatedAt) {
         this.updatedAt = updatedAt;
+    }
+
+    public Long getVersion() {
+        return version;
+    }
+
+    public void setVersion(Long version) {
+        this.version = version;
     }
 }

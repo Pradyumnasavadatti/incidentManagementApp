@@ -5,6 +5,7 @@ import org.springframework.boot.micrometer.observation.autoconfigure.Observation
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.ResponseStatus;
@@ -49,5 +50,17 @@ public class GlobalExceptionHandler{
     public ResponseEntity<ErrorModel> invalidId(MethodArgumentTypeMismatchException exception){
         ErrorModel error = new ErrorModel(exception.getName() +" ", HttpStatus.BAD_REQUEST.value(),List.of(Map.of("message","Invalid Id sent")));
         return ResponseEntity.badRequest().body(error);
+    }
+
+    @ExceptionHandler(InvalidStatusTransitionException.class)
+    public ResponseEntity<ErrorModel> invalidStatustransition(InvalidStatusTransitionException exception){
+        ErrorModel error = new ErrorModel("Invalid Status Transition",HttpStatus.CONFLICT.value(),List.of(Map.of("message","Illegal move, you can't transit from"+exception.currentStatus+" to "+exception.newStatus)));
+        return ResponseEntity.status(409).body(error);
+    }
+
+    @ExceptionHandler(ObjectOptimisticLockingFailureException.class)
+    public ResponseEntity<ErrorModel> parallelWriteException(ObjectOptimisticLockingFailureException exception){
+        ErrorModel error = new ErrorModel("Incident Changed", HttpStatus.CONFLICT.value(), List.of(Map.of("message","This incident was changed by someone else. Reload and try again.")));
+        return ResponseEntity.status(409).body(error);
     }
 }

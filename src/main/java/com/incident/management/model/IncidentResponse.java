@@ -7,7 +7,7 @@ import com.incident.management.enums.Status;
 import java.time.Instant;
 import java.util.UUID;
 
-public record IncidentResponse(UUID id,String title, String description, Priority priority, Status status, Instant createdAt, Instant updatedAt, String createdBy, String assignee) {
+public record IncidentResponse(UUID id,String title, String description, Priority priority, Status status, Instant createdAt, Instant updatedAt, String createdBy, String assignee, Long version) {
     public static IncidentResponse from(Incident incident){
         return new IncidentResponse(
         incident.getId(),
@@ -18,6 +18,7 @@ public record IncidentResponse(UUID id,String title, String description, Priorit
         incident.getCreatedAt(),
         incident.getUpdatedAt(),
         incident.getCreatedBy(),
-        incident.getAssignee());
+        incident.getAssignee(),
+        incident.getVersion());
     }
 }

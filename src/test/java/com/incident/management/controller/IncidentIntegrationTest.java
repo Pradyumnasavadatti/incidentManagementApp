@@ -3,9 +3,8 @@ package com.incident.management.controller;
 import com.incident.management.entity.Incident;
 import com.incident.management.enums.Priority;
 import com.incident.management.enums.Status;
-import com.incident.management.model.FilterOptions;
-import com.incident.management.model.IncidentSummary;
-import com.incident.management.model.PageResponse;
+import com.incident.management.exception.InvalidStatusTransitionException;
+import com.incident.management.model.*;
 import com.incident.management.repository.IncidentRepository;
 import com.incident.management.service.IncidentService;
 import jakarta.transaction.Transactional;
@@ -13,12 +12,16 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.jpa.test.autoconfigure.TestEntityManager;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
+import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
+import static org.assertj.core.api.AssertionsForClassTypes.assertThatExceptionOfType;
+import static org.assertj.core.api.AssertionsForClassTypes.assertThatThrownBy;
 import static org.assertj.core.api.AssertionsForInterfaceTypes.assertThat;
 
 import java.time.Instant;
@@ -123,6 +126,75 @@ class IncidentIntegrationTest {
 
         assertThat(allIds).hasSize(5);
         assertThat(allIds).doesNotHaveDuplicates();
+    }
+
+    @Test
+    public void changeStatusResolvedToClosed(){
+        Incident incident = new Incident();
+        incident.setAssignee("Ram");
+        incident.setTitle("Payment failure");
+        incident.setDescription("testing");
+        incident.setStatus(Status.RESOLVED);
+        incident.setUpdatedAt(Instant.now());
+        incident.setCreatedAt(Instant.now());
+        incident.setCreatedBy("system");
+        incident.setPriority(Priority.HIGH);
+
+        Incident response = repository.saveAndFlush(incident);
+
+        UpdateStatusRequest req = new UpdateStatusRequest(Status.CLOSED);
+        assertThatExceptionOfType(InvalidStatusTransitionException.class)
+                .isThrownBy(()->service.updateStatus(response.getId(),req));
+
+        assertThat(response.getStatus()).isEqualTo(Status.RESOLVED);
+    }
+
+    @Test
+    public void changeTitleTest(){
+        Incident incident = new Incident();
+        incident.setAssignee("Ram");
+        incident.setTitle("Payment failure");
+        incident.setDescription("testing");
+        incident.setStatus(Status.RESOLVED);
+        incident.setUpdatedAt(Instant.now());
+        incident.setCreatedAt(Instant.now());
+        incident.setCreatedBy("system");
+        incident.setPriority(Priority.HIGH);
+
+        Incident response = repository.saveAndFlush(incident);
+
+        String originalTitle = incident.getTitle();
+
+        EditIncidentRequest req = new EditIncidentRequest();
+        req.setVersion(0L);
+        req.setTitle("System failure");
+        Incident editedIncident = service.editIncident(response.getId(), req);
+
+        assertThat(editedIncident.getTitle()).isNotEqualTo(originalTitle);
+        assertThat(editedIncident.getPriority()).isEqualTo(Priority.HIGH);
+        assertThat(editedIncident.getAssignee()).isEqualTo("Ram");
+    }
+
+    @Test
+    public void changeAssigneeTest(){
+        Incident incident = new Incident();
+        incident.setAssignee("Ram");
+        incident.setTitle("Payment failure");
+        incident.setDescription("testing");
+        incident.setStatus(Status.RESOLVED);
+        incident.setUpdatedAt(Instant.now());
+        incident.setCreatedAt(Instant.now());
+        incident.setCreatedBy("system");
+        incident.setPriority(Priority.HIGH);
+
+        Incident response = repository.saveAndFlush(incident);
+
+        EditIncidentRequest req = new EditIncidentRequest();
+        req.setVersion(0L);
+        req.setAssignee("");
+        service.editIncident(response.getId(), req);
+
+        assertThat(incident.getAssignee()).isNull();
     }
 }
 
